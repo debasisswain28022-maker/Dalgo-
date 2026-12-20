@@ -284,7 +284,7 @@ function getHighlightedLines(algoId, stepType) {
     .filter(idx => idx !== -1);
 }
 
-export default function PseudocodeHighlight({ algoId, currentStep }) {
+export default function PseudocodeHighlight({ algoId, currentStep, activeLine = null }) {
   const lines = PSEUDOCODE_MAP[algoId];
 
   if (!lines) {
@@ -292,7 +292,11 @@ export default function PseudocodeHighlight({ algoId, currentStep }) {
   }
 
   const stepType = currentStep?.type || null;
-  const highlightedLines = getHighlightedLines(algoId, stepType);
+  // Prefer explicit 1-based line number from steps[currentStep].line when provided
+  const lineFromStep = activeLine ?? currentStep?.line ?? null;
+  const highlightedLines = lineFromStep && lineFromStep >= 1 && lineFromStep <= lines.length
+    ? [lineFromStep - 1]
+    : getHighlightedLines(algoId, stepType);
 
   return (
     <div className="pseudocode-panel">
@@ -310,7 +314,7 @@ export default function PseudocodeHighlight({ algoId, currentStep }) {
           return (
             <div
               key={idx}
-              className={`pseudo-line ${isActive ? 'pseudo-line-active' : ''}`}
+              className={`pseudo-line ${isActive ? 'pseudo-line-neutral' : ''}`}
             >
               <span className="pseudo-ln">{idx + 1}</span>
               <span className="pseudo-code">{item.line}</span>

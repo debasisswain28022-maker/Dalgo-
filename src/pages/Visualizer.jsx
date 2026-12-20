@@ -6,9 +6,17 @@ import QuickSortVisualizer from '../components/QuickSortVisualizer';
 import HeapSortVisualizer from '../components/HeapSortVisualizer';
 import StepActionPanel from '../components/StepActionPanel';
 import PseudocodeHighlight from '../components/PseudocodeHighlight';
+import CaptionBar from '../components/CaptionBar';
+import AlgoInfoCard from '../components/AlgoInfoCard';
+import VariableWatcher from '../components/VariableWatcher';
+import QuickInputBar from '../components/QuickInputBar';
+import AlgoHelperPanel from '../components/AlgoHelperPanel';
+import TutorialOverlay, { TUTORIAL_SAMPLE_ARRAY } from '../components/TutorialOverlay';
+import { PredictQuizBanner, PredictBarClickOverlay } from '../components/PredictQuizOverlay';
 import VisualizerErrorBoundary from '../components/VisualizerErrorBoundary';
 import DomainSwitcher from '../components/DomainSwitcher';
 import { runSortingAlgorithm } from '../algorithms';
+import { enrichSteps } from '../utils/stepEnricher';
 import { getAlgorithmById, isGreedyDpAlgorithm } from '../data/registry';
 import {
   getSubcategoryBadgeClass,
@@ -24,7 +32,8 @@ import { exportToPng, exportToSvg } from '../utils/diagramExport';
 import { exportAllSortingStepsPng, exportAllSortingStepsSvg } from '../utils/allStepsExport';
 import {
   Clock, HardDrive, BarChart2, CheckCircle2, ShieldCheck, ShieldAlert,
-  Layers, Play, Pause, SkipForward, SkipBack, RotateCcw, Sparkles, ChevronRight
+  Layers, Play, Pause, SkipForward, SkipBack, RotateCcw, Sparkles, ChevronRight,
+  GraduationCap, HelpCircle
 } from 'lucide-react';
 
 // Algorithms that have their own dedicated visualizers (with built-in panels)
@@ -104,6 +113,16 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId, onNavigate,
   const [execTimeMs, setExecTimeMs] = useState(0);
   const vizCanvasRef = useRef(null);
 
+  // ── Guided Tutorial & Predict-the-Next-Step Quiz Mode state ────────────────
+  const [tutorialActive, setTutorialActive] = useState(false);
+  const [tutorialPausedAtNote, setTutorialPausedAtNote] = useState(false);
+  const lastTutorialNoteStepRef = useRef(-1);
+
+  const [predictActive, setPredictActive] = useState(false);
+  const [predictSelected, setPredictSelected] = useState([]);
+  const [predictFeedback, setPredictFeedback] = useState(null);
+  const [predictScore, setPredictScore] = useState({ correct: 0, total: 0 });
+
   // ── Persist preferences whenever they change ───────────────────────────────
   useEffect(() => {
     savePrefs({ arraySize, speed, presetType, soundEnabled, pivotStrategy, vizTheme, sortOrder });
@@ -140,16 +159,21 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId, onNavigate,
     if (clamped !== arraySize) setArraySize(clamped);
   }, [algoId]);
 
-  // ── Generate sorting steps when array, algo or sortOrder changes ──────────
+  // ── Generate & enrich sorting steps when array, algo or sortOrder changes ──
   useEffect(() => {
     if (array.length > 0) {
       const t0 = performance.now();
       const { steps: generatedSteps } = runSortingAlgorithm(algoId, array, { pivotStrategy, order: sortOrder });
+      const enriched = enrichSteps(algoId, generatedSteps);
       const elapsed = (performance.now() - t0).toFixed(2);
       setExecTimeMs(elapsed);
-      setSteps(generatedSteps);
+      setSteps(enriched);
       setCurrentStepIdx(0);
       setIsPlaying(false);
+      setTutorialPausedAtNote(false);
+      lastTutorialNoteStepRef.current = -1;
+      setPredictSelected([]);
+      setPredictFeedback(null);
     }
   }, [algoId, array, pivotStrategy, sortOrder]);
 
@@ -217,22 +241,132 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId, onNavigate,
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [steps.length, currentStepIdx]);
 
-  // ── Playback timer ─────────────────────────────────────────────────────────
+  // ── Playback timer (auto-pauses on tutorialNote / predict comparison) ───────
   useEffect(() => {
     if (!isPlaying || steps.length === 0) return;
     if (currentStepIdx >= steps.length - 1) {
       setIsPlaying(false);
       return;
     }
+
+    // Guided Tutorial: auto-pause when landing on a key moment with a tutorialNote
+    const stepNow = steps[currentStepIdx];
+    if (tutorialActive && stepNow?.tutorialNote && lastTutorialNoteStepRef.current !== currentStepIdx) {
+      lastTutorialNoteStepRef.current = currentStepIdx;
+      setTutorialPausedAtNote(true);
+      setIsPlaying(false);
+      return;
+    }
+
+    // Predict Quiz: auto-pause whenever the very next step compares two bars
+    const nextStep = steps[currentStepIdx + 1];
+    if (predictActive && nextStep?.highlights?.comparing?.length === 2 && !predictFeedback) {
+      setIsPlaying(false);
+      return;
+    }
+
     const timer = setTimeout(() => {
       setCurrentStepIdx(prev => prev + 1);
     }, speed);
     return () => clearTimeout(timer);
-  }, [isPlaying, currentStepIdx, steps, speed]);
+  }, [isPlaying, currentStepIdx, steps, speed, tutorialActive, predictActive, predictFeedback]);
 
   const currentFrame = steps[currentStepIdx] || null;
   const isCompleted = currentStepIdx >= steps.length - 1 && steps.length > 0;
   const isDedicatedVis = DEDICATED_VIS_ALGOS.has(algoId);
+  const expectedComparePair = steps[currentStepIdx + 1]?.highlights?.comparing?.length === 2
+    ? steps[currentStepIdx + 1].highlights.comparing
+    : null;
+
+  // Toggle Guided Tutorial mode (loads fixed 5-element array)
+  const handleToggleTutorial = () => {
+    if (tutorialActive) {
+      setTutorialActive(false);
+      setTutorialPausedAtNote(false);
+      return;
+    }
+    setPredictActive(false);
+    setTutorialActive(true);
+    setTutorialPausedAtNote(false);
+    lastTutorialNoteStepRef.current = -1;
+    setIsPlaying(false);
+    setArray([...TUTORIAL_SAMPLE_ARRAY]);
+    setArraySize(TUTORIAL_SAMPLE_ARRAY.length);
+    setPresetType('custom');
+  };
+
+  const handleTutorialContinue = () => {
+    setTutorialPausedAtNote(false);
+    if (currentStepIdx < steps.length - 1) {
+      setCurrentStepIdx((p) => p + 1);
+      setIsPlaying(true);
+    }
+  };
+
+  // Toggle Predict-the-Next-Step Quiz mode
+  const handleTogglePredict = () => {
+    if (predictActive) {
+      setPredictActive(false);
+      setPredictSelected([]);
+      setPredictFeedback(null);
+      return;
+    }
+    setTutorialActive(false);
+    setTutorialPausedAtNote(false);
+    setPredictActive(true);
+    setPredictSelected([]);
+    setPredictFeedback(null);
+    setPredictScore({ correct: 0, total: 0 });
+    setIsPlaying(false);
+    // Use compact array so bar indices are easy to click
+    if (array.length > 10) {
+      setArray([...TUTORIAL_SAMPLE_ARRAY]);
+      setArraySize(TUTORIAL_SAMPLE_ARRAY.length);
+      setPresetType('custom');
+    } else {
+      // Jump to the step right before the first comparison if available
+      const nextCmpIdx = steps.findIndex((s, i) => i > currentStepIdx && s?.highlights?.comparing?.length === 2);
+      if (nextCmpIdx > 0) setCurrentStepIdx(nextCmpIdx - 1);
+    }
+  };
+
+  const handlePredictPick = (idx) => {
+    if (!expectedComparePair || predictFeedback) return;
+    if (predictSelected.includes(idx)) {
+      setPredictSelected((prev) => prev.filter((x) => x !== idx));
+      return;
+    }
+    const nextSel = [...predictSelected, idx];
+    setPredictSelected(nextSel);
+
+    if (nextSel.length === 2) {
+      const aSorted = [...nextSel].sort((x, y) => x - y);
+      const bSorted = [...expectedComparePair].sort((x, y) => x - y);
+      const isCorrect = aSorted[0] === bSorted[0] && aSorted[1] === bSorted[1];
+      setPredictScore((s) => ({
+        correct: s.correct + (isCorrect ? 1 : 0),
+        total: s.total + 1,
+      }));
+      setPredictFeedback({
+        correct: isCorrect,
+        message: isCorrect
+          ? `Correct! Next comparison is indices ${bSorted[0]} & ${bSorted[1]}.`
+          : `Not quite — next comparison is indices ${bSorted[0]} & ${bSorted[1]}.`,
+      });
+    }
+  };
+
+  const handlePredictSkipToNext = () => {
+    setPredictSelected([]);
+    setPredictFeedback(null);
+    const startFrom = currentStepIdx + 1;
+    const nextCmpIdx = steps.findIndex((s, i) => i > startFrom && s?.highlights?.comparing?.length === 2);
+    if (nextCmpIdx > 0) {
+      setCurrentStepIdx(nextCmpIdx - 1);
+    } else if (currentStepIdx < steps.length - 1) {
+      setCurrentStepIdx(steps.length - 1);
+    }
+  };
 
   const handleApplyCustomArray = (parsedArray) => {
     setArray(parsedArray);
@@ -429,6 +563,62 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId, onNavigate,
         </div>
       </div>
 
+      {/* ── ADDITIVE LEARNING CONTROLS (Presets, Info Card, Tutorial & Predict Modes) ── */}
+      <QuickInputBar
+        presetType={presetType}
+        onPresetSelect={(type) => {
+          setPresetType(type);
+          generateNewArray(Math.min(arraySize, 30), type);
+        }}
+        onApplyCustomArray={handleApplyCustomArray}
+        maxItems={30}
+      />
+
+      <div className="edu-modes-strip">
+        <span className="edu-modes-label">Learning Modes</span>
+        <button
+          type="button"
+          className={`btn btn-sm ${tutorialActive ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={handleToggleTutorial}
+        >
+          <GraduationCap className="w-4 h-4" />
+          <span>{tutorialActive ? 'Tutorial: ON' : 'Guided Tutorial'}</span>
+        </button>
+        {!isDedicatedVis && (
+          <button
+            type="button"
+            className={`btn btn-sm ${predictActive ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={handleTogglePredict}
+          >
+            <HelpCircle className="w-4 h-4" />
+            <span>{predictActive ? 'Predict Quiz: ON' : 'Predict Next Step'}</span>
+          </button>
+        )}
+      </div>
+
+      <AlgoInfoCard algoId={algoId} algoName={currentAlgoData.name} />
+
+      <TutorialOverlay
+        isActive={tutorialActive}
+        isPausedAtNote={tutorialPausedAtNote}
+        note={currentFrame?.tutorialNote}
+        onContinue={handleTutorialContinue}
+        onExit={handleToggleTutorial}
+      />
+
+      {!isDedicatedVis && (
+        <PredictQuizBanner
+          isActive={predictActive}
+          selectedIndices={predictSelected}
+          expectedPair={expectedComparePair}
+          feedback={predictFeedback}
+          score={predictScore}
+          onResetSelection={() => setPredictSelected([])}
+          onSkip={handlePredictSkipToNext}
+          onExit={handleTogglePredict}
+        />
+      )}
+
       {/* ── MAIN SINGLE-SCREEN GRID ── */}
       <div className={`vis-main-grid ${isDedicatedVis ? 'vis-grid-full' : 'vis-grid-split'}`}>
 
@@ -440,7 +630,7 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId, onNavigate,
             algoId={algoId}
             onReset={() => { setCurrentStepIdx(0); setIsPlaying(false); generateNewArray(); }}
           >
-            <div className="vis-canvas-card" ref={vizCanvasRef}>
+            <div className="vis-canvas-card" ref={vizCanvasRef} style={{ position: 'relative' }}>
               {algoId === 'heap-sort' ? (
                 <HeapSortVisualizer
                   currentStep={currentFrame}
@@ -459,14 +649,35 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId, onNavigate,
                   currentStep={currentFrame}
                 />
               ) : (
-                <ArrayBars
-                  array={currentFrame ? currentFrame.array : array}
-                  currentStep={currentFrame}
-                  showValues={true}
-                />
+                <>
+                  <ArrayBars
+                    array={currentFrame ? currentFrame.array : array}
+                    currentStep={currentFrame}
+                    showValues={true}
+                  />
+                  {predictActive && (
+                    <PredictBarClickOverlay
+                      count={(currentFrame ? currentFrame.array : array).length}
+                      selectedIndices={predictSelected}
+                      expectedPair={expectedComparePair}
+                      feedback={predictFeedback}
+                      onPickIndex={handlePredictPick}
+                    />
+                  )}
+                </>
               )}
             </div>
           </VisualizerErrorBoundary>
+
+          {/* Plain-English Caption Bar directly under the bars */}
+          <CaptionBar
+            currentStep={currentFrame}
+            currentStepIdx={currentStepIdx}
+            totalSteps={steps.length}
+          />
+
+          {/* Algorithm-specific Helper Panel using steps[].extra */}
+          <AlgoHelperPanel algoId={algoId} currentStep={currentFrame} />
 
           {/* Auxiliary data views — counting/bucket/etc — for non-dedicated algos */}
           {!isDedicatedVis && (
@@ -534,11 +745,15 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId, onNavigate,
               algoName={currentAlgoData.name}
             />
 
-            {/* Pseudocode with live highlighting */}
+            {/* Pseudocode with neutral live line highlighting */}
             <PseudocodeHighlight
               algoId={algoId}
               currentStep={currentFrame}
+              activeLine={currentFrame?.line}
             />
+
+            {/* Variable Watcher Table (vars + comparison/swap counters) */}
+            <VariableWatcher currentStep={currentFrame} />
 
             {/* Stats card */}
             <div className="vis-stats-card">
@@ -620,6 +835,19 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId, onNavigate,
           >
             <RotateCcw className="w-4 h-4" />
           </button>
+
+          <label className="dock-speed-inline" title="Playback speed">
+            <span>Speed</span>
+            <input
+              type="range"
+              min="10"
+              max="800"
+              step="10"
+              value={810 - speed}
+              onChange={(e) => handleSpeedChange(810 - Number(e.target.value))}
+              className="range-slider"
+            />
+          </label>
         </div>
 
         <div className="dock-keys hidden lg:flex">

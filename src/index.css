@@ -6610,3 +6610,531 @@ code, pre {
   gap: 10px;
   margin-bottom: 12px;
 }
+
+/* ==========================================================================
+   ADDITIVE LEARNING PANELS (No changes to existing bar colors or layout)
+   ========================================================================== */
+
+/* Neutral pseudocode line highlight — does not clash with bar colors */
+.pseudo-line-neutral {
+  background: rgba(148, 163, 184, 0.16);
+  border-left-color: var(--text-secondary);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* Learning mode toggle strip */
+.edu-modes-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.edu-modes-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+/* Caption Bar directly under bars */
+.edu-caption-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.edu-caption-icon {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.edu-caption-text {
+  flex: 1;
+}
+
+.edu-caption-step {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* Collapsible Algorithm Info Card */
+.edu-info-card {
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.edu-info-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.edu-info-toggle:hover {
+  background: var(--bg-card-hover);
+}
+
+.edu-info-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.edu-info-analogy-preview {
+  color: var(--text-secondary);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.edu-info-body {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.edu-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.edu-info-cell {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.edu-info-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.edu-info-val {
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+/* Inline Input Presets & Validation Bar */
+.edu-input-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.edu-input-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.edu-input-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.edu-input-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 240px;
+  max-width: 420px;
+}
+
+.edu-input-field {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.edu-input-field:focus {
+  border-color: var(--text-secondary);
+}
+
+.edu-input-error {
+  width: 100%;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  border-left: 3px solid var(--text-secondary);
+  padding-left: 8px;
+}
+
+/* Variable Watcher Table */
+.edu-watcher-card {
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.edu-watcher-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.edu-watcher-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.edu-watcher-table th,
+.edu-watcher-table td {
+  padding: 6px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.edu-watcher-table tr:last-child td {
+  border-bottom: none;
+}
+
+.edu-watcher-table th {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.edu-watcher-empty {
+  color: var(--text-muted);
+  font-style: italic;
+  font-size: 0.76rem;
+}
+
+/* Algorithm-Specific Helper Panel */
+.edu-helper-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.edu-helper-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.edu-helper-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.edu-helper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.edu-helper-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.edu-helper-val {
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.edu-helper-subarrays,
+.edu-helper-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.edu-helper-box,
+.edu-helper-stat {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.edu-helper-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.edu-helper-cell {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.76rem;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+/* Guided Tutorial Banner */
+.edu-tutorial-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 2px solid var(--border-color);
+}
+
+.edu-tutorial-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.edu-tutorial-icon {
+  color: var(--text-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.edu-tutorial-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.edu-tutorial-note {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.edu-tutorial-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Predict-the-Next-Step Quiz Banner & Overlay (neutral outline only, no color changes) */
+.edu-predict-banner {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 2px dashed var(--border-color);
+}
+
+.edu-predict-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edu-predict-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.edu-predict-score {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.76rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.edu-predict-prompt {
+  margin: 6px 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.edu-predict-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edu-predict-picked {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.edu-predict-feedback {
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--text-primary);
+  color: var(--text-primary);
+}
+
+.edu-predict-feedback.is-wrong {
+  border-style: dashed;
+}
+
+.edu-predict-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edu-predict-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 8px 10px 28px;
+  z-index: 20;
+  background: transparent;
+}
+
+.edu-predict-slot {
+  flex: 1;
+  background: transparent;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
+  color: var(--text-secondary);
+  font-family: 'Fira Code', monospace;
+  font-size: 0.68rem;
+  transition: border-width 0.1s ease;
+}
+
+.edu-predict-slot:hover {
+  border-color: var(--text-primary);
+  border-width: 2px;
+}
+
+.edu-predict-slot.is-picked {
+  border-style: solid;
+  border-width: 2px;
+  border-color: var(--text-primary);
+  font-weight: 700;
+}
+
+.edu-predict-slot.is-answer {
+  border-style: double;
+  border-width: 3px;
+  border-color: var(--text-primary);
+}
+
+.edu-predict-slot-idx {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--bg-secondary);
+}
+
+/* Inline speed slider inside floating dock */
+.dock-speed-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.dock-speed-inline input[type='range'] {
+  width: 78px;
+}
