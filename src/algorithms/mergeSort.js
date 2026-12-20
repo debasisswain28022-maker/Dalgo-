@@ -256,6 +256,7 @@ export function generateMergeSortSteps(initialArray, options = {}) {
       steps.push({
         type: 'compare',
         phase: 'MERGING',
+        indices: [start + i, mid + 1 + j],
         divideLevel: parentNode.level,
         mergeLevel: maxLevels - parentNode.level,
         totalDivideLevels: maxLevels,
@@ -281,6 +282,7 @@ export function generateMergeSortSteps(initialArray, options = {}) {
         steps.push({
           type: 'take_left',
           phase: 'MERGING',
+          indices: [mainIdx],
           divideLevel: parentNode.level,
           mergeLevel: maxLevels - parentNode.level,
           totalDivideLevels: maxLevels,
@@ -307,6 +309,7 @@ export function generateMergeSortSteps(initialArray, options = {}) {
         steps.push({
           type: 'take_right',
           phase: 'MERGING',
+          indices: [mainIdx],
           divideLevel: parentNode.level,
           mergeLevel: maxLevels - parentNode.level,
           totalDivideLevels: maxLevels,
@@ -317,8 +320,8 @@ export function generateMergeSortSteps(initialArray, options = {}) {
           leftCompareIdx: i,
           rightCompareIdx: j,
           takenValue: valR,
-          comparedValues: { leftVal: valL, rightVal: valR, operator: '>' },
-          description: `${valR} < ${valL} → Moving ${valR} from Right array into Result array.`,
+          comparedValues: { leftVal: valL, rightVal: valR, operator: order === 'desc' ? '<' : '>' },
+          description: `${valR} ${order === 'desc' ? '>' : '<'} ${valL} → Moving ${valR} from Right array into Result array.`,
           arraySnapshot: [...mainArr],
           activeRange: [start, end],
           comparisonsCount,

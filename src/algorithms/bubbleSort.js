@@ -3,13 +3,28 @@
  * @param {number[]} array 
  * @returns {{ steps: Array, stats: { comparisons: number, swaps: number } }}
  */
-export function generateBubbleSortSteps(initialArray) {
+export function generateBubbleSortSteps(initialArray, options = {}) {
+  const order = typeof options === 'object' && options?.order === 'desc' ? 'desc' : 'asc';
   const arr = [...initialArray];
   const n = arr.length;
   const steps = [];
   let comparisons = 0;
   let swaps = 0;
   const sortedIndices = [];
+
+  if (n === 0) {
+    return {
+      steps: [{
+        type: 'completed',
+        indices: [],
+        array: [],
+        sortedIndices: [],
+        description: 'Array is empty! Nothing to sort.',
+        pass: 0
+      }],
+      stats: { comparisons: 0, swaps: 0 }
+    };
+  }
 
   steps.push({
     type: 'init',
@@ -44,7 +59,8 @@ export function generateBubbleSortSteps(initialArray) {
         pass: i + 1
       });
 
-      if (arr[j] > arr[j + 1]) {
+      const shouldSwap = order === 'desc' ? arr[j] < arr[j + 1] : arr[j] > arr[j + 1];
+      if (shouldSwap) {
         swaps++;
         swappedInPass = true;
         
@@ -58,7 +74,7 @@ export function generateBubbleSortSteps(initialArray) {
           indices: [j, j + 1],
           array: [...arr],
           sortedIndices: [...sortedIndices],
-          description: `${arr[j + 1]} > ${arr[j]}, swapping elements at index ${j} and ${j + 1}`,
+          description: `${arr[j + 1]} ${order === 'desc' ? '<' : '>'} ${arr[j]}, swapping elements at index ${j} and ${j + 1}`,
           pass: i + 1
         });
       }

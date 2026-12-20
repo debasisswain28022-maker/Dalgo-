@@ -1,16 +1,31 @@
 /**
  * Radix Sort Step Generator (LSD - Least Significant Digit)
- * @param {number[]} initialArray 
+ * Supports negative numbers via non-negative shift offset and both asc/desc order.
+ * @param {number[]} initialArray
+ * @param {{ order?: 'asc' | 'desc' }} [options]
  * @returns {{ steps: Array, stats: { comparisons: number, swaps: number } }}
  */
-export function generateRadixSortSteps(initialArray) {
+export function generateRadixSortSteps(initialArray, options = {}) {
+  const order = typeof options === 'object' && options?.order === 'desc' ? 'desc' : 'asc';
   const arr = [...initialArray];
   const n = arr.length;
   const steps = [];
   let comparisons = 0;
   let swaps = 0;
 
-  if (n === 0) return { steps: [], stats: { comparisons: 0, swaps: 0 } };
+  if (n === 0) {
+    return {
+      steps: [{
+        type: 'completed',
+        indices: [],
+        array: [],
+        digitPlace: 1,
+        sortedIndices: [],
+        description: 'Array is empty! Nothing to sort.'
+      }],
+      stats: { comparisons: 0, swaps: 0 }
+    };
+  }
 
   steps.push({
     type: 'init',
@@ -21,11 +36,14 @@ export function generateRadixSortSteps(initialArray) {
     description: 'Initial array for Radix Sort'
   });
 
-  const maxNum = Math.max(...arr);
+  // Shift negative values into non-negative range for digit bucketing while preserving displayed values
+  const minNum = Math.min(...arr);
+  const shift = minNum < 0 ? -minNum : 0;
+  const maxShifted = Math.max(...arr.map((v) => v + shift));
 
   let exp = 1; // 1s digit, 10s digit, 100s digit...
 
-  while (Math.floor(maxNum / exp) > 0) {
+  while (maxShifted > 0 && Math.floor(maxShifted / exp) > 0) {
     steps.push({
       type: 'digit_pass_start',
       indices: [],
@@ -51,9 +69,9 @@ export function generateRadixSortSteps(initialArray) {
     const output = new Array(n).fill(0);
     const count = new Array(10).fill(0);
 
-    // Count digit occurrences
+    // Count digit occurrences on non-negative shifted values
     for (let i = 0; i < n; i++) {
-      const digit = Math.floor(arr[i] / exp) % 10;
+      const digit = Math.floor((arr[i] + shift) / exp) % 10;
       count[digit]++;
       swaps++;
 
@@ -65,18 +83,26 @@ export function generateRadixSortSteps(initialArray) {
         array: [...arr],
         countArray: [...count],
         sortedIndices: [],
-        description: `Inspecting ${arr[i]}: digit at ${exp}s place is ${digit}`
+        description: shift > 0
+          ? `Inspecting ${arr[i]} (shifted ${arr[i] + shift}): digit at ${exp}s place is ${digit}`
+          : `Inspecting ${arr[i]}: digit at ${exp}s place is ${digit}`
       });
     }
 
-    // Cumulative count
-    for (let i = 1; i < 10; i++) {
-      count[i] += count[i - 1];
+    // Cumulative count (forward for asc, backward for desc to stay stable)
+    if (order === 'desc') {
+      for (let i = 8; i >= 0; i--) {
+        count[i] += count[i + 1];
+      }
+    } else {
+      for (let i = 1; i < 10; i++) {
+        count[i] += count[i - 1];
+      }
     }
 
-    // Place into output array
+    // Place into output array backwards for stability
     for (let i = n - 1; i >= 0; i--) {
-      const digit = Math.floor(arr[i] / exp) % 10;
+      const digit = Math.floor((arr[i] + shift) / exp) % 10;
       const pos = count[digit] - 1;
       output[pos] = arr[i];
       count[digit]--;

@@ -3,12 +3,28 @@
  * @param {number[]} initialArray 
  * @returns {{ steps: Array, stats: { comparisons: number, swaps: number } }}
  */
-export function generateInsertionSortSteps(initialArray) {
+export function generateInsertionSortSteps(initialArray, options = {}) {
+  const order = typeof options === 'object' && options?.order === 'desc' ? 'desc' : 'asc';
   const arr = [...initialArray];
   const n = arr.length;
   const steps = [];
   let comparisons = 0;
   let swaps = 0;
+
+  if (n === 0) {
+    return {
+      steps: [{
+        type: 'completed',
+        indices: [],
+        array: [],
+        sortedIndices: [],
+        description: 'Array is empty! Nothing to sort.',
+        pass: 0
+      }],
+      stats: { comparisons: 0, swaps: 0 }
+    };
+  }
+
   const sortedIndices = [0]; // index 0 is trivially sorted initially
 
   steps.push({
@@ -46,7 +62,8 @@ export function generateInsertionSortSteps(initialArray) {
         pass: i
       });
 
-      if (arr[j] > key) {
+      const shouldShift = order === 'desc' ? arr[j] < key : arr[j] > key;
+      if (shouldShift) {
         swaps++;
         arr[j + 1] = arr[j];
         
@@ -56,7 +73,7 @@ export function generateInsertionSortSteps(initialArray) {
           keyVal: key,
           array: [...arr],
           sortedIndices: [...sortedIndices],
-          description: `${arr[j]} > ${key}. Shifting ${arr[j]} right to index ${j + 1}`,
+          description: `${arr[j]} ${order === 'desc' ? '<' : '>'} ${key}. Shifting ${arr[j]} right to index ${j + 1}`,
           pass: i
         });
         j--;

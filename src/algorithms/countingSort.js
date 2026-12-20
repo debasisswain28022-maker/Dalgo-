@@ -4,14 +4,27 @@
  * @param {number[]} initialArray 
  * @returns {{ steps: Array, stats: { comparisons: number, swaps: number } }}
  */
-export function generateCountingSortSteps(initialArray) {
+export function generateCountingSortSteps(initialArray, options = {}) {
+  const order = typeof options === 'object' && options?.order === 'desc' ? 'desc' : 'asc';
   const arr = [...initialArray];
   const n = arr.length;
   const steps = [];
   let comparisons = 0;
   let swaps = 0;
 
-  if (n === 0) return { steps: [], stats: { comparisons: 0, swaps: 0 } };
+  if (n === 0) {
+    return {
+      steps: [{
+        type: 'completed',
+        indices: [],
+        array: [],
+        countArray: [],
+        sortedIndices: [],
+        description: 'Array is empty! Nothing to sort.'
+      }],
+      stats: { comparisons: 0, swaps: 0 }
+    };
+  }
 
   steps.push({
     type: 'init',
@@ -57,19 +70,35 @@ export function generateCountingSortSteps(initialArray) {
     });
   }
 
-  // Step 2: Cumulative counts
-  for (let i = 1; i < range; i++) {
-    count[i] += count[i - 1];
-    swaps++;
-    steps.push({
-      type: 'cumulative_count',
-      countIdx: i,
-      array: [...arr],
-      countArray: [...count],
-      minOffset: min,
-      sortedIndices: [],
-      description: `Cumulative sum count[${i + min}] = count[${i + min}] + count[${i - 1 + min}] = ${count[i]}`
-    });
+  // Step 2: Cumulative counts (forward for ascending, backward for descending)
+  if (order === 'desc') {
+    for (let i = range - 2; i >= 0; i--) {
+      count[i] += count[i + 1];
+      swaps++;
+      steps.push({
+        type: 'cumulative_count',
+        countIdx: i,
+        array: [...arr],
+        countArray: [...count],
+        minOffset: min,
+        sortedIndices: [],
+        description: `Cumulative sum (desc) count[${i + min}] = count[${i + min}] + count[${i + 1 + min}] = ${count[i]}`
+      });
+    }
+  } else {
+    for (let i = 1; i < range; i++) {
+      count[i] += count[i - 1];
+      swaps++;
+      steps.push({
+        type: 'cumulative_count',
+        countIdx: i,
+        array: [...arr],
+        countArray: [...count],
+        minOffset: min,
+        sortedIndices: [],
+        description: `Cumulative sum count[${i + min}] = count[${i + min}] + count[${i - 1 + min}] = ${count[i]}`
+      });
+    }
   }
 
   // Step 3: Build output array

@@ -3,7 +3,8 @@
  * @param {number[]} initialArray 
  * @returns {{ steps: Array, stats: { comparisons: number, swaps: number } }}
  */
-export function generateBucketSortSteps(initialArray) {
+export function generateBucketSortSteps(initialArray, options = {}) {
+  const order = typeof options === 'object' && options?.order === 'desc' ? 'desc' : 'asc';
   const arr = [...initialArray];
   const n = arr.length;
   const steps = [];
@@ -71,8 +72,11 @@ export function generateBucketSortSteps(initialArray) {
 
   // Step 2: Sort individual buckets using insertion sort & concatenate
   const sortedArray = [];
-  
-  for (let bIdx = 0; bIdx < bucketCount; bIdx++) {
+  const bucketOrder = order === 'desc'
+    ? Array.from({ length: bucketCount }, (_, idx) => bucketCount - 1 - idx)
+    : Array.from({ length: bucketCount }, (_, idx) => idx);
+
+  for (const bIdx of bucketOrder) {
     const bucket = buckets[bIdx];
     
     if (bucket.length > 0) {
@@ -89,7 +93,7 @@ export function generateBucketSortSteps(initialArray) {
       for (let i = 1; i < bucket.length; i++) {
         const key = bucket[i];
         let j = i - 1;
-        while (j >= 0 && bucket[j] > key) {
+        while (j >= 0 && (order === 'desc' ? bucket[j] < key : bucket[j] > key)) {
           comparisons++;
           swaps++;
           bucket[j + 1] = bucket[j];

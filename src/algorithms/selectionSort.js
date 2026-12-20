@@ -3,13 +3,29 @@
  * @param {number[]} initialArray 
  * @returns {{ steps: Array, stats: { comparisons: number, swaps: number } }}
  */
-export function generateSelectionSortSteps(initialArray) {
+export function generateSelectionSortSteps(initialArray, options = {}) {
+  const order = typeof options === 'object' && options?.order === 'desc' ? 'desc' : 'asc';
+  const targetLabel = order === 'desc' ? 'maximum' : 'minimum';
   const arr = [...initialArray];
   const n = arr.length;
   const steps = [];
   let comparisons = 0;
   let swaps = 0;
   const sortedIndices = [];
+
+  if (n === 0) {
+    return {
+      steps: [{
+        type: 'completed',
+        indices: [],
+        array: [],
+        sortedIndices: [],
+        description: 'Array is empty! Nothing to sort.',
+        pass: 0
+      }],
+      stats: { comparisons: 0, swaps: 0 }
+    };
+  }
 
   steps.push({
     type: 'init',
@@ -29,7 +45,7 @@ export function generateSelectionSortSteps(initialArray) {
       minIdx: minIdx,
       array: [...arr],
       sortedIndices: [...sortedIndices],
-      description: `Finding minimum element starting from index ${i} (current value: ${arr[i]})`,
+      description: `Finding ${targetLabel} element starting from index ${i} (current value: ${arr[i]})`,
       pass: i + 1
     });
 
@@ -42,11 +58,12 @@ export function generateSelectionSortSteps(initialArray) {
         minIdx: minIdx,
         array: [...arr],
         sortedIndices: [...sortedIndices],
-        description: `Comparing index ${j} (${arr[j]}) with current min index ${minIdx} (${arr[minIdx]})`,
+        description: `Comparing index ${j} (${arr[j]}) with current ${targetLabel} index ${minIdx} (${arr[minIdx]})`,
         pass: i + 1
       });
 
-      if (arr[j] < arr[minIdx]) {
+      const isBetter = order === 'desc' ? arr[j] > arr[minIdx] : arr[j] < arr[minIdx];
+      if (isBetter) {
         minIdx = j;
         steps.push({
           type: 'new_min',
@@ -54,7 +71,7 @@ export function generateSelectionSortSteps(initialArray) {
           minIdx: minIdx,
           array: [...arr],
           sortedIndices: [...sortedIndices],
-          description: `New minimum found: ${arr[j]} at index ${j}`,
+          description: `New ${targetLabel} found: ${arr[j]} at index ${j}`,
           pass: i + 1
         });
       }
@@ -72,7 +89,7 @@ export function generateSelectionSortSteps(initialArray) {
         minIdx: null,
         array: [...arr],
         sortedIndices: [...sortedIndices],
-        description: `Swapping element ${arr[minIdx]} at index ${i} with minimum ${arr[i]} at index ${minIdx}`,
+        description: `Swapping element ${arr[minIdx]} at index ${i} with ${targetLabel} ${arr[i]} at index ${minIdx}`,
         pass: i + 1
       });
     }

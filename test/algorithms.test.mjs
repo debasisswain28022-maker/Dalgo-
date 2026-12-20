@@ -1,4 +1,15 @@
 import { runSortingAlgorithm } from '../src/algorithms/index.js';
+import { enrichSteps } from '../src/utils/stepEnricher.js';
+
+const STANDARD_ALGORITHMS = [
+  'bubble-sort',
+  'selection-sort',
+  'insertion-sort',
+  'counting-sort',
+  'radix-sort',
+  'bucket-sort',
+  'shell-sort'
+];
 
 const DIVIDE_AND_CONQUER_ALGORITHMS = [
   'merge-sort',
@@ -27,7 +38,11 @@ const OTHER_MORE_ALGORITHMS = [
   'library-sort'
 ];
 
-const ALL_ALGORITHMS = [...DIVIDE_AND_CONQUER_ALGORITHMS, ...OTHER_MORE_ALGORITHMS];
+const ALL_ALGORITHMS = [
+  ...STANDARD_ALGORITHMS,
+  ...DIVIDE_AND_CONQUER_ALGORITHMS,
+  ...OTHER_MORE_ALGORITHMS
+];
 
 const TEST_CASES = [
   { name: '1. Random Array', array: [64, 34, 25, 12, 22, 11, 90] },
@@ -37,7 +52,8 @@ const TEST_CASES = [
   { name: '5. Single Element Array', array: [42] },
   { name: '6. Empty Array', array: [] },
   { name: '7. Two Elements Array', array: [15, 3] },
-  { name: '8. Negative and Positive Values', array: [-10, 45, -3, 0, 18, -25, 7] }
+  { name: '8. Negative and Positive Values', array: [-10, 45, -3, 0, 18, -25, 7] },
+  { name: '9. All Equal Elements', array: [4, 4, 4, 4, 4] }
 ];
 
 let totalTests = 0;
@@ -49,22 +65,43 @@ console.log(`RUNNING FULL COMPREHENSIVE SUITE FOR ${ALL_ALGORITHMS.length} ALGOR
 console.log(`===============================================================\n`);
 
 for (const algoId of ALL_ALGORITHMS) {
-  const isDandC = DIVIDE_AND_CONQUER_ALGORITHMS.includes(algoId);
+  const group = STANDARD_ALGORITHMS.includes(algoId)
+    ? 'STANDARD'
+    : DIVIDE_AND_CONQUER_ALGORITHMS.includes(algoId)
+      ? 'DIVIDE & CONQUER'
+      : 'MORE ALGORITHMS';
   console.log(`\n---------------------------------------------------------------`);
-  console.log(`[${isDandC ? 'DIVIDE & CONQUER' : 'MORE ALGORITHMS'}] TESTING: ${algoId}`);
+  console.log(`[${group}] TESTING: ${algoId}`);
   console.log(`---------------------------------------------------------------`);
 
   for (const tc of TEST_CASES) {
     for (const order of ['asc', 'desc']) {
       totalTests++;
       const expected = [...tc.array].sort((a, b) => order === 'desc' ? b - a : a - b);
-      
+
       try {
         const { steps, stats } = runSortingAlgorithm(algoId, tc.array, { order });
-        const lastStep = steps[steps.length - 1];
+        const hasSteps = Array.isArray(steps) && steps.length > 0;
+        const lastStep = hasSteps ? steps[steps.length - 1] : null;
         const finalArray = lastStep ? (lastStep.array || lastStep.arraySnapshot || []) : [];
 
-        const isCorrect = JSON.stringify(finalArray) === JSON.stringify(expected);
+        const missingCompareIdx = tc.array.length >= 2 && steps.some(
+          (s) => s.type === 'compare' && (!Array.isArray(s.indices) || s.indices.length === 0)
+        );
+        const missingSwapIdx = tc.array.length >= 2 && steps.some(
+          (s) => s.type === 'swap' && (!Array.isArray(s.indices) || s.indices.length === 0)
+        );
+        const enriched = enrichSteps(algoId, steps);
+        const badEnrich = enriched.some(
+          (s) => typeof s.caption !== 'string' || Number.isNaN(s.comparisons) || Number.isNaN(s.swaps)
+        );
+
+        const isCorrect =
+          hasSteps &&
+          JSON.stringify(finalArray) === JSON.stringify(expected) &&
+          !missingCompareIdx &&
+          !missingSwapIdx &&
+          !badEnrich;
 
         if (isCorrect) {
           passedTests++;
@@ -74,9 +111,15 @@ for (const algoId of ALL_ALGORITHMS) {
         } else {
           failedTests++;
           console.error(`  ✗ [${order.toUpperCase()}] ${tc.name} FAILED!`);
-          console.error(`    Input:    ${JSON.stringify(tc.array)}`);
-          console.error(`    Expected: ${JSON.stringify(expected)}`);
-          console.error(`    Received: ${JSON.stringify(finalArray)}`);
+          if (!hasSteps) console.error(`    Reason:   Empty steps array`);
+          if (JSON.stringify(finalArray) !== JSON.stringify(expected)) {
+            console.error(`    Input:    ${JSON.stringify(tc.array)}`);
+            console.error(`    Expected: ${JSON.stringify(expected)}`);
+            console.error(`    Received: ${JSON.stringify(finalArray)}`);
+          }
+          if (missingCompareIdx) console.error(`    Reason:   compare step missing indices`);
+          if (missingSwapIdx) console.error(`    Reason:   swap step missing indices`);
+          if (badEnrich) console.error(`    Reason:   enrichSteps schema error`);
         }
       } catch (err) {
         failedTests++;

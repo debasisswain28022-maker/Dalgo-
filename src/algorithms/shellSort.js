@@ -4,13 +4,28 @@
  * @param {number[]} initialArray 
  * @returns {{ steps: Array, stats: { comparisons: number, swaps: number } }}
  */
-export function generateShellSortSteps(initialArray) {
+export function generateShellSortSteps(initialArray, options = {}) {
+  const order = typeof options === 'object' && options?.order === 'desc' ? 'desc' : 'asc';
   const arr = [...initialArray];
   const n = arr.length;
   const steps = [];
   let comparisons = 0;
   let swaps = 0;
   const sortedIndices = [];
+
+  if (n === 0) {
+    return {
+      steps: [{
+        type: 'completed',
+        indices: [],
+        array: [],
+        gap: 0,
+        sortedIndices: [],
+        description: 'Array is empty! Nothing to sort.'
+      }],
+      stats: { comparisons: 0, swaps: 0 }
+    };
+  }
 
   steps.push({
     type: 'init',
@@ -58,7 +73,8 @@ export function generateShellSortSteps(initialArray) {
           description: `Comparing index ${j} (${arr[j]}) with gap element at index ${j - gap} (${arr[j - gap]})`
         });
 
-        if (arr[j - gap] > temp) {
+        const shouldShift = order === 'desc' ? arr[j - gap] < temp : arr[j - gap] > temp;
+        if (shouldShift) {
           swaps++;
           arr[j] = arr[j - gap];
           steps.push({
@@ -68,7 +84,7 @@ export function generateShellSortSteps(initialArray) {
             keyVal: temp,
             array: [...arr],
             sortedIndices: [...sortedIndices],
-            description: `${arr[j - gap]} > ${temp}. Shifting ${arr[j - gap]} from index ${j - gap} to index ${j}`
+            description: `${arr[j - gap]} ${order === 'desc' ? '<' : '>'} ${temp}. Shifting ${arr[j - gap]} from index ${j - gap} to index ${j}`
           });
           j -= gap;
         } else {
