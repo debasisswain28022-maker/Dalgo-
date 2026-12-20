@@ -1,13 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { ALL_SORTING_ALGORITHMS } from '../data/algorithms';
+import { COMPARISON_PRESETS } from '../data/taxonomy';
+import { getAlgorithmById } from '../data/registry';
+import {
+  getSubcategoryBadgeClass,
+  getSubcategoryLabel,
+  getDifficultyBadgeClass,
+  getDifficultyLabel,
+} from '../utils/taxonomyStyles';
+import AlgorithmPicker from '../components/AlgorithmPicker';
 import ComplexityTable from '../components/ComplexityTable';
 import ArrayBars from '../components/ArrayBars';
 import { runSortingAlgorithm } from '../algorithms';
-import { Play, Pause, RotateCcw, Shuffle, GitCompare, Zap, CheckCircle2, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { Play, Pause, RotateCcw, Shuffle, GitCompare, Plus, X, Zap, CheckCircle2, ShieldCheck, ShieldAlert } from 'lucide-react';
 
-export default function Compare({ onSelectAlgorithm, onNavigate }) {
+export default function Compare({ onSelectAlgorithm, onNavigate, initialCompareIds = null, onCompareIdsChange = null }) {
   // Selected algorithm IDs for side-by-side benchmarking (default: Merge Sort vs Quick Sort vs Heap Sort)
-  const [selectedAlgoIds, setSelectedAlgoIds] = useState(['merge-sort', 'quick-sort', 'heap-sort']);
+  const [selectedAlgoIds, setSelectedAlgoIds] = useState(() => {
+    if (Array.isArray(initialCompareIds) && initialCompareIds.length >= 2) {
+      const valid = initialCompareIds.filter((id) => getAlgorithmById(id)?.domain === 'sorting').slice(0, 4);
+      if (valid.length >= 2) return valid;
+    }
+    return ['merge-sort', 'quick-sort', 'heap-sort'];
+  });
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  useEffect(() => {
+    if (onCompareIdsChange) onCompareIdsChange(selectedAlgoIds);
+  }, [selectedAlgoIds]);
   
   // Shared benchmark array
   const [benchmarkSize, setBenchmarkSize] = useState(25);
@@ -121,22 +140,63 @@ export default function Compare({ onSelectAlgorithm, onNavigate }) {
           <p className="section-subtitle">Select up to 4 algorithms to execute concurrently on the exact same array.</p>
         </div>
 
-        {/* Algorithm Selector Pills */}
+        {/* Preset Comparison Packs */}
+        <div className="compare-presets-row">
+          <span className="catalog-filter-label">Presets</span>
+          {COMPARISON_PRESETS.map((preset) => {
+            const isActive =
+              preset.algoIds.length === selectedAlgoIds.length &&
+              preset.algoIds.every((id) => selectedAlgoIds.includes(id));
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`compare-preset-btn ${isActive ? 'active' : ''}`}
+                onClick={() => setSelectedAlgoIds(preset.algoIds)}
+                title={preset.description}
+              >
+                <Zap className="w-3 h-3" />
+                <span>{preset.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected Slots + Add via Unified Picker */}
         <div className="compare-algo-selector">
-          <span className="selector-label">Select Algorithms (2-4):</span>
-          <div className="algo-pills-row">
-            {ALL_SORTING_ALGORITHMS.map(a => {
-              const isSelected = selectedAlgoIds.includes(a.id);
+          <span className="selector-label">Selected ({selectedAlgoIds.length}/4):</span>
+          <div className="compare-slots-row">
+            {selectedAlgoIds.map((id) => {
+              const a = getAlgorithmById(id);
+              if (!a) return null;
               return (
-                <button
-                  key={a.id}
-                  className={`compare-pill ${isSelected ? 'active' : ''}`}
-                  onClick={() => toggleAlgoSelection(a.id)}
-                >
-                  {a.name}
-                </button>
+                <div key={id} className="compare-slot-chip">
+                  <span>{a.name}</span>
+                  <span className={getSubcategoryBadgeClass(a.primarySubcategory)}>
+                    {getSubcategoryLabel(a.primarySubcategory, true)}
+                  </span>
+                  {selectedAlgoIds.length > 2 && (
+                    <button
+                      type="button"
+                      className="compare-slot-remove"
+                      onClick={() => toggleAlgoSelection(id)}
+                      aria-label={`Remove ${a.name}`}
+                      title="Remove from benchmark"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               );
             })}
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              onClick={() => setPickerOpen(true)}
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add / Manage</span>
+            </button>
           </div>
         </div>
 
@@ -174,7 +234,8 @@ export default function Compare({ onSelectAlgorithm, onNavigate }) {
         {/* Simultaneous Bars Grid */}
         <div className="benchmark-grid">
           {selectedAlgoIds.map(id => {
-            const algo = ALL_SORTING_ALGORITHMS.find(a => a.id === id);
+            const algo = getAlgorithmById(id);
+            if (!algo) return null;
             const runner = runnerState[id];
             const currentFrame = runner?.steps[runner.currentIdx] || null;
 
@@ -222,9 +283,14 @@ export default function Compare({ onSelectAlgorithm, onNavigate }) {
               <div key={id} className="benchmark-card">
                 <div className="benchmark-card-header">
                   <h3 className="card-algo-title">{algo.name}</h3>
-                  <span className={`category-badge badge-${algo.category.toLowerCase()}`}>
-                    {algo.category}
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                    <span className={getSubcategoryBadgeClass(algo.primarySubcategory)}>
+                      {getSubcategoryLabel(algo.primarySubcategory, true)}
+                    </span>
+                    <span className={getDifficultyBadgeClass(algo.difficulty)}>
+                      {getDifficultyLabel(algo.difficulty)}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="benchmark-bars-area">
@@ -270,7 +336,8 @@ export default function Compare({ onSelectAlgorithm, onNavigate }) {
 
         <div className="feature-matrix-grid">
           {selectedAlgoIds.map(id => {
-            const algo = ALGORITHMS.find(a => a.id === id) || MORE_SORTING_ALGORITHMS.find(a => a.id === id);
+            const algo = getAlgorithmById(id);
+            if (!algo) return null;
             return (
               <div key={id} className="matrix-card">
                 <h3 className="matrix-title">{algo.name}</h3>
@@ -329,6 +396,18 @@ export default function Compare({ onSelectAlgorithm, onNavigate }) {
           }}
         />
       </section>
+
+      {/* Reusable Multi-Select Picker for Compare Slots */}
+      <AlgorithmPicker
+        isOpen={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onSelectAlgo={(id) => toggleAlgoSelection(id)}
+        selectedAlgos={selectedAlgoIds}
+        maxSelect={4}
+        restrictDomain="sorting"
+        title="Select Algorithms to Compare"
+        subtitle="Pick 2 to 4 sorting algorithms to benchmark side-by-side on the exact same input array."
+      />
     </div>
   );
 }

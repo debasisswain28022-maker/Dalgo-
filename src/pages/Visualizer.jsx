@@ -7,10 +7,16 @@ import HeapSortVisualizer from '../components/HeapSortVisualizer';
 import StepActionPanel from '../components/StepActionPanel';
 import PseudocodeHighlight from '../components/PseudocodeHighlight';
 import VisualizerErrorBoundary from '../components/VisualizerErrorBoundary';
+import DomainSwitcher from '../components/DomainSwitcher';
 import { runSortingAlgorithm } from '../algorithms';
-import { ALGORITHMS, ALL_SORTING_ALGORITHMS } from '../data/algorithms';
-import { MORE_SORTING_ALGORITHMS } from '../data/moreAlgorithms';
-import { GREEDY_DP_ALGORITHMS } from '../greedy-dp/data/algorithmsData';
+import { getAlgorithmById, isGreedyDpAlgorithm } from '../data/registry';
+import {
+  getSubcategoryBadgeClass,
+  getSubcategoryLabel,
+  getDifficultyBadgeClass,
+  getDifficultyLabel,
+  recordRecentId,
+} from '../utils/taxonomyStyles';
 import GreedyDPPage from '../greedy-dp/GreedyDPPage';
 import '../greedy-dp/styles/greedy-dp.css';
 import { playTone } from '../utils/audio';
@@ -18,10 +24,8 @@ import { exportToPng, exportToSvg } from '../utils/diagramExport';
 import { exportAllSortingStepsPng, exportAllSortingStepsSvg } from '../utils/allStepsExport';
 import {
   Clock, HardDrive, BarChart2, CheckCircle2, ShieldCheck, ShieldAlert,
-  Layers, Play, Pause, SkipForward, SkipBack, RotateCcw, Sparkles
+  Layers, Play, Pause, SkipForward, SkipBack, RotateCcw, Sparkles, ChevronRight
 } from 'lucide-react';
-
-const GREEDY_DP_IDS = new Set(GREEDY_DP_ALGORITHMS.map(a => a.id));
 
 // Algorithms that have their own dedicated visualizers (with built-in panels)
 const DEDICATED_VIS_ALGOS = new Set(['heap-sort', 'quick-sort', 'merge-sort']);
@@ -53,18 +57,20 @@ function clampSizeForAlgo(size, id) {
   return size;
 }
 
-export default function Visualizer({ selectedAlgoId, onSelectAlgoId }) {
-  const isGreedyDp = GREEDY_DP_IDS.has(selectedAlgoId);
+export default function Visualizer({ selectedAlgoId, onSelectAlgoId, onNavigate, onNavigateCatalog }) {
+  const isGreedyDp = isGreedyDpAlgorithm(selectedAlgoId);
   const [activeCategory, setActiveCategory] = useState(() => isGreedyDp ? 'greedy-dp' : 'sorting');
   const [lastStandardAlgo, setLastStandardAlgo] = useState('bubble-sort');
 
   useEffect(() => {
     if (selectedAlgoId) {
-      if (GREEDY_DP_IDS.has(selectedAlgoId)) {
+      recordRecentId(selectedAlgoId);
+      if (isGreedyDpAlgorithm(selectedAlgoId)) {
         setActiveCategory('greedy-dp');
       } else {
         setActiveCategory('sorting');
-        if (!MORE_SORTING_ALGORITHMS.some(a => a.id === selectedAlgoId)) {
+        const entry = getAlgorithmById(selectedAlgoId);
+        if (entry?.tier === 'standard') {
           setLastStandardAlgo(selectedAlgoId);
         }
       }
@@ -72,8 +78,7 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId }) {
   }, [selectedAlgoId]);
 
   const algoId = (!isGreedyDp && selectedAlgoId) ? selectedAlgoId : 'bubble-sort';
-  const isMoreAlgo = MORE_SORTING_ALGORITHMS.some(a => a.id === algoId);
-  const currentAlgoData = ALL_SORTING_ALGORITHMS.find(a => a.id === algoId) || ALL_SORTING_ALGORITHMS[0];
+  const currentAlgoData = getAlgorithmById(algoId) || getAlgorithmById('bubble-sort');
 
   // ── Load persisted preferences on mount ────────────────────────────────────
   const savedPrefs = loadPrefs();
@@ -283,42 +288,28 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId }) {
     }
   };
 
+  const handleSwitchWorkbenchDomain = (domainKey) => {
+    setActiveCategory(domainKey);
+    if (domainKey === 'sorting' && onSelectAlgoId && isGreedyDpAlgorithm(selectedAlgoId)) {
+      onSelectAlgoId(lastStandardAlgo || 'bubble-sort');
+    } else if (domainKey === 'greedy-dp' && onSelectAlgoId && !isGreedyDpAlgorithm(selectedAlgoId)) {
+      onSelectAlgoId('fractional-knapsack');
+    }
+  };
+
   if (activeCategory === 'greedy-dp') {
     return (
       <div className="vis-page-root">
-        {/* Category Switcher Tabs */}
-        <div className="flex justify-center py-3 bg-slate-950/80 border-b border-slate-800">
-          <div className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 gap-1.5 shadow-md">
-            <button
-              onClick={() => {
-                setActiveCategory('sorting');
-                if (onSelectAlgoId && GREEDY_DP_IDS.has(selectedAlgoId)) {
-                  onSelectAlgoId('bubble-sort');
-                }
-              }}
-              className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-bold text-slate-400 hover:text-white transition-all"
-            >
-              <Layers className="w-4 h-4" />
-              <span>Sorting Algorithms (28)</span>
-            </button>
-            <button
-              onClick={() => {
-                setActiveCategory('greedy-dp');
-                if (onSelectAlgoId && !GREEDY_DP_IDS.has(selectedAlgoId)) {
-                  onSelectAlgoId('fractional-knapsack');
-                }
-              }}
-              className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-bold bg-indigo-600 text-white shadow-glow transition-all"
-            >
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>Greedy & Dynamic Programming (4)</span>
-            </button>
-          </div>
-        </div>
+        <DomainSwitcher
+          mode="workbench"
+          activeDomain={activeCategory}
+          onSelectDomain={handleSwitchWorkbenchDomain}
+        />
 
         <GreedyDPPage
           selectedAlgoId={isGreedyDp ? selectedAlgoId : 'fractional-knapsack'}
           onSelectAlgoId={onSelectAlgoId}
+          onNavigate={onNavigate}
         />
       </div>
     );
@@ -326,35 +317,11 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId }) {
 
   return (
     <div className={`vis-page-root vis-theme-${vizTheme}`}>
-      {/* Category Switcher Tabs */}
-      <div className="flex justify-center py-3 bg-slate-950/80 border-b border-slate-800">
-        <div className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 gap-1.5 shadow-md">
-          <button
-            onClick={() => {
-              setActiveCategory('sorting');
-              if (onSelectAlgoId && GREEDY_DP_IDS.has(selectedAlgoId)) {
-                onSelectAlgoId('bubble-sort');
-              }
-            }}
-            className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-bold bg-indigo-600 text-white shadow-glow transition-all"
-          >
-            <Layers className="w-4 h-4" />
-            <span>Sorting Algorithms (28)</span>
-          </button>
-          <button
-            onClick={() => {
-              setActiveCategory('greedy-dp');
-              if (onSelectAlgoId && !GREEDY_DP_IDS.has(selectedAlgoId)) {
-                onSelectAlgoId('fractional-knapsack');
-              }
-            }}
-            className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-bold text-slate-400 hover:text-white transition-all"
-          >
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            <span>Greedy & Dynamic Programming (4)</span>
-          </button>
-        </div>
-      </div>
+      <DomainSwitcher
+        mode="workbench"
+        activeDomain={activeCategory}
+        onSelectDomain={handleSwitchWorkbenchDomain}
+      />
 
       {/* ── TOP CONTROLS ── */}
       <VisualizerControls
@@ -407,7 +374,37 @@ export default function Visualizer({ selectedAlgoId, onSelectAlgoId }) {
       {/* ── ALGORITHM HEADER STRIP ── */}
       <div className="vis-algo-header-strip">
         <div className="vis-algo-title-block">
-          <h1 className="vis-algo-name">{currentAlgoData.name}</h1>
+          <div className="dalgo-breadcrumb" style={{ marginBottom: 6 }}>
+            <button
+              type="button"
+              onClick={() => (onNavigateCatalog ? onNavigateCatalog({ domain: 'sorting', subcategory: 'all' }) : onNavigate?.('algorithms'))}
+            >
+              Sorting
+            </button>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <button
+              type="button"
+              onClick={() =>
+                onNavigateCatalog
+                  ? onNavigateCatalog({ domain: 'sorting', subcategory: currentAlgoData.primarySubcategory })
+                  : onNavigate?.('algorithms')
+              }
+            >
+              {getSubcategoryLabel(currentAlgoData.primarySubcategory)}
+            </button>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="dalgo-breadcrumb-current">{currentAlgoData.name}</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <h1 className="vis-algo-name">{currentAlgoData.name}</h1>
+            <span className={getSubcategoryBadgeClass(currentAlgoData.primarySubcategory)}>
+              {getSubcategoryLabel(currentAlgoData.primarySubcategory, true)}
+            </span>
+            <span className={getDifficultyBadgeClass(currentAlgoData.difficulty)}>
+              <span className="tax-badge-dot" />
+              {getDifficultyLabel(currentAlgoData.difficulty)}
+            </span>
+          </div>
           <p className="vis-algo-desc">{currentAlgoData.shortDescription}</p>
         </div>
         <div className="vis-complexity-row">

@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Play, BookOpen, Eye, Cpu, MousePointer, HelpCircle, ArrowRight, Sparkles, Zap, Package, Binary, Calendar, Grid } from 'lucide-react';
-import { ALGORITHMS, ALL_SORTING_ALGORITHMS } from '../data/algorithms';
-import { GREEDY_DP_ALGORITHMS } from '../greedy-dp/data/algorithmsData';
+import { ALGORITHMS } from '../data/algorithms';
+import { LEARNING_PATH, FUTURE_DOMAINS } from '../data/taxonomy';
+import { getGroupedBySubcategory, getDomainCounts, GREEDY_DP_REGISTRY } from '../data/registry';
+import { getDomainBadgeClass, getDomainLabel, getSubcategoryBadgeClass } from '../utils/taxonomyStyles';
 import ArrayBars from '../components/ArrayBars';
 import { runSortingAlgorithm } from '../algorithms';
 
-export default function Home({ onNavigate, onSelectAlgorithm, onSelectGreedyAlgorithm }) {
+export default function Home({ onNavigate, onSelectAlgorithm, onSelectGreedyAlgorithm, onNavigateCatalog }) {
   // Live Mini-Preview State
   const [previewAlgo, setPreviewAlgo] = useState('bubble-sort');
   const [previewArray, setPreviewArray] = useState([45, 12, 85, 32, 67, 19, 90, 54, 28, 71]);
@@ -166,25 +168,78 @@ export default function Home({ onNavigate, onSelectAlgorithm, onSelectGreedyAlgo
         </div>
       </section>
 
-      {/* Featured Algorithms Showcase Grid */}
+      {/* Learning Path Strip */}
       <section className="catalog-preview-section">
         <div className="section-header">
-          <h2 className="section-title">Essential & Advanced Sorting Algorithms</h2>
-          <p className="section-subtitle">28 sorting algorithms categorized from beginner foundations to advanced Divide & Conquer</p>
+          <h2 className="section-title">Structured Learning Path</h2>
+          <p className="section-subtitle">
+            Follow a curated progression from foundational swaps to production hybrids and optimization paradigms.
+          </p>
         </div>
 
-        <div className="categories-preview-grid">
-          {['Beginner', 'Intermediate', 'Advanced', 'Divide and Conquer'].map((cat) => (
-            <div key={cat} className="category-column">
+        <div className="learning-path-strip">
+          {LEARNING_PATH.map((item) => (
+            <button
+              key={item.step}
+              type="button"
+              className="learning-path-card"
+              onClick={() => {
+                if (onNavigateCatalog) {
+                  onNavigateCatalog({
+                    domain: item.domain,
+                    subcategory: item.subcategory || 'all',
+                  });
+                } else {
+                  onNavigate('algorithms');
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              <span className="learning-path-step">Step {item.step}</span>
+              <span className="learning-path-title">{item.title}</span>
+              <span className="learning-path-desc">{item.description}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Featured Algorithms Showcase Grid — Auto-generated from Taxonomy */}
+      <section className="catalog-preview-section">
+        <div className="section-header">
+          <h2 className="section-title">Explore All Sorting Families</h2>
+          <p className="section-subtitle">
+            {getDomainCounts().sorting} unique sorting algorithms organized into clean, non-overlapping families
+          </p>
+        </div>
+
+        <div className="taxonomy-explorer-grid">
+          {getGroupedBySubcategory('sorting').map((group) => (
+            <div key={group.id} className="category-column">
               <div className="category-col-header">
-                <span className={`category-badge badge-${cat === 'Divide and Conquer' ? 'advanced' : cat.toLowerCase()}`}>
-                  {cat === 'Divide and Conquer' ? 'D & C' : cat}
+                <span className={getSubcategoryBadgeClass(group.id)}>
+                  {group.shortLabel}
                 </span>
-                <span className="category-count">{ALL_SORTING_ALGORITHMS.filter(a => a.category === cat).length} Algorithms</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onNavigateCatalog) {
+                      onNavigateCatalog({ domain: 'sorting', subcategory: group.id });
+                    } else {
+                      onNavigate('algorithms');
+                    }
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    color: 'var(--primary)', fontSize: '0.78rem', fontWeight: 700,
+                  }}
+                >
+                  {group.algorithms.length} Algorithms →
+                </button>
               </div>
               <ul className="category-item-list">
-                {ALL_SORTING_ALGORITHMS.filter(a => a.category === cat).slice(0, 5).map((algo) => (
-                  <li 
+                {group.algorithms.slice(0, 5).map((algo) => (
+                  <li
                     key={algo.id}
                     className="category-item-row"
                     onClick={() => {
@@ -210,16 +265,16 @@ export default function Home({ onNavigate, onSelectAlgorithm, onSelectGreedyAlgo
         <div className="section-header">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold mb-2">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Optimization & Subproblems</span>
+            <span>Optimization &amp; Subproblems</span>
           </div>
-          <h2 className="section-title">Greedy Algorithms & Dynamic Programming</h2>
+          <h2 className="section-title">Greedy Algorithms &amp; Dynamic Programming</h2>
           <p className="section-subtitle">
             Master interval scheduling, optimal prefix codes, ratio packing, and string alignment with step-by-step interactive animations
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-          {GREEDY_DP_ALGORITHMS.map((algo) => {
+          {GREEDY_DP_REGISTRY.map((algo) => {
             const Icon = algo.id === 'fractional-knapsack' ? Package :
                          algo.id === 'huffman-coding' ? Binary :
                          algo.id === 'activity-selection' ? Calendar : Grid;
@@ -239,7 +294,7 @@ export default function Home({ onNavigate, onSelectAlgorithm, onSelectGreedyAlgo
                     </div>
                     <span className="font-bold text-slate-200">{algo.name}</span>
                   </div>
-                  <span className="category-badge badge-advanced">{algo.badge}</span>
+                  <span className={getDomainBadgeClass(algo.domain)}>{getDomainLabel(algo.domain)}</span>
                 </div>
 
                 <p className="text-xs text-slate-400 my-2 leading-relaxed line-clamp-2">
@@ -247,7 +302,7 @@ export default function Home({ onNavigate, onSelectAlgorithm, onSelectGreedyAlgo
                 </p>
 
                 <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-2 border-t border-slate-800">
-                  <span>Avg: {algo.complexity.timeAverage}</span>
+                  <span>Avg: {algo.complexity.average}</span>
                   <span className="text-indigo-400 group-hover:translate-x-1 transition-transform flex items-center">
                     Launch <ArrowRight className="w-3.5 h-3.5 ml-1" />
                   </span>
@@ -255,6 +310,18 @@ export default function Home({ onNavigate, onSelectAlgorithm, onSelectGreedyAlgo
               </div>
             );
           })}
+        </div>
+
+        {/* Future Domains Roadmap Strip */}
+        <div className="roadmap-domains-row" style={{ marginTop: 32 }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
+            Next Domains:
+          </span>
+          {FUTURE_DOMAINS.map((fd) => (
+            <span key={fd.id} className="roadmap-domain-pill" title={fd.description}>
+              {fd.label}
+            </span>
+          ))}
         </div>
       </section>
     </div>

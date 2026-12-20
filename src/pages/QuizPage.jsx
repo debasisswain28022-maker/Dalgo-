@@ -1,9 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import Quiz from '../components/Quiz';
-import { HelpCircle, Award, BookOpen, Sparkles, Layers } from 'lucide-react';
+import { QUIZ_QUESTIONS } from '../data/quizQuestions';
+import { Award, Sparkles, Layers } from 'lucide-react';
 
 export default function QuizPage({ onNavigate }) {
   const [selectedCategory, setSelectedCategory] = useState('all'); // 'all' | 'sorting' | 'greedy-dp'
+
+  const counts = useMemo(() => {
+    const all = QUIZ_QUESTIONS.length;
+    const sorting = QUIZ_QUESTIONS.filter((q) => q.category === 'sorting').length;
+    const greedyDp = QUIZ_QUESTIONS.filter((q) => q.category === 'greedy-dp').length;
+    return { all, sorting, greedyDp };
+  }, []);
 
   return (
     <div className="quiz-page-container">
@@ -13,41 +21,35 @@ export default function QuizPage({ onNavigate }) {
           Test your mastery of sorting mechanics, greedy choice strategies, prefix codes, and dynamic programming recurrences.
         </p>
 
-        {/* Category Filter Selector */}
-        <div className="flex justify-center mt-6">
-          <div className="inline-flex p-1.5 rounded-xl bg-slate-900/60 border border-slate-800 gap-1.5 shadow-md">
+        {/* Dynamic Category Filter Selector */}
+        <div className="domain-switcher-wrap" style={{ borderBottom: 'none', background: 'transparent', paddingBottom: 0 }}>
+          <div className="domain-switcher-bar" role="tablist" aria-label="Quiz categories">
             <button
+              type="button"
               onClick={() => setSelectedCategory('all')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${
-                selectedCategory === 'all'
-                  ? 'bg-indigo-600 text-white shadow-glow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              className={`domain-switcher-btn ${selectedCategory === 'all' ? 'active' : ''}`}
             >
               <Award className="w-4 h-4" />
-              <span>All Questions (21)</span>
+              <span>All Questions</span>
+              <span className="domain-count-pill">{counts.all}</span>
             </button>
             <button
+              type="button"
               onClick={() => setSelectedCategory('sorting')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${
-                selectedCategory === 'sorting'
-                  ? 'bg-indigo-600 text-white shadow-glow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              className={`domain-switcher-btn ${selectedCategory === 'sorting' ? 'active' : ''}`}
             >
               <Layers className="w-4 h-4" />
-              <span>Sorting (10)</span>
+              <span>Sorting</span>
+              <span className="domain-count-pill">{counts.sorting}</span>
             </button>
             <button
+              type="button"
               onClick={() => setSelectedCategory('greedy-dp')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${
-                selectedCategory === 'greedy-dp'
-                  ? 'bg-indigo-600 text-white shadow-glow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              className={`domain-switcher-btn ${selectedCategory === 'greedy-dp' ? 'active' : ''}`}
             >
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>Greedy & DP (11)</span>
+              <Sparkles className="w-4 h-4" />
+              <span>Greedy &amp; DP</span>
+              <span className="domain-count-pill">{counts.greedyDp}</span>
             </button>
           </div>
         </div>

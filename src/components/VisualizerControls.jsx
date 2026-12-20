@@ -4,10 +4,9 @@ import {
   Volume2, VolumeX, Settings, X, Sun, Moon, ChevronDown,
   Download, FileImage, Code2, Film, Sparkles, ArrowUpDown
 } from 'lucide-react';
-import { ALGORITHMS } from '../data/algorithms';
-import { GREEDY_DP_ALGORITHMS } from '../greedy-dp/data/algorithmsData';
-import { MORE_SORTING_ALGORITHMS, DIVIDE_AND_CONQUER_ALGORITHMS, OTHER_MORE_ALGORITHMS } from '../data/moreAlgorithms';
-import MoreAlgorithmsModal from './MoreAlgorithmsModal';
+import { getGroupedBySubcategory, getAlgorithmById, getDomainCounts } from '../data/registry';
+import { getSubcategoryLabel, getDifficultyLabel } from '../utils/taxonomyStyles';
+import AlgorithmPicker from './AlgorithmPicker';
 
 const QUICK_SORT_ALGOS = [
   { id: 'bubble-sort', label: 'Bubble' },
@@ -17,6 +16,7 @@ const QUICK_SORT_ALGOS = [
   { id: 'quick-sort', label: 'Quick' },
   { id: 'heap-sort', label: 'Heap' },
 ];
+const QUICK_SORT_IDS = new Set(QUICK_SORT_ALGOS.map((a) => a.id));
 
 export default function VisualizerControls({
   selectedAlgo,
@@ -56,8 +56,10 @@ export default function VisualizerControls({
   const exportBtnRef = useRef(null);
   const exportPanelRef = useRef(null);
 
-  const isMoreAlgo = MORE_SORTING_ALGORITHMS.some(a => a.id === selectedAlgo);
-  const currentMoreAlgo = MORE_SORTING_ALGORITHMS.find(a => a.id === selectedAlgo);
+  const isExtendedAlgo = !QUICK_SORT_IDS.has(selectedAlgo);
+  const currentAlgoEntry = getAlgorithmById(selectedAlgo);
+  const sortingGroups = getGroupedBySubcategory('sorting');
+  const sortingCount = getDomainCounts().sorting || 28;
 
   // Cap array size for algorithms with constrained visualizers
   const maxArraySize = algoId === 'heap-sort' ? 15 : (algoId === 'quick-sort' || algoId === 'merge-sort') ? 20 : 80;
@@ -149,20 +151,22 @@ export default function VisualizerControls({
           <button
             type="button"
             onClick={() => setMoreModalOpen(true)}
-            className={`ctrl-quick-pill ctrl-quick-more ${isMoreAlgo ? 'active-more' : ''}`}
-            title="Explore 21 additional sorting algorithms (+ More)"
+            className={`ctrl-quick-pill ctrl-quick-more ${isExtendedAlgo ? 'active-more' : ''}`}
+            title={`Browse all ${sortingCount} sorting algorithms by family, difficulty & traits`}
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>+ More</span>
+            <span>+ More ({sortingCount})</span>
           </button>
         </div>
 
-        {/* If a "More" algorithm is active, show its dedicated badge with back button */}
-        {isMoreAlgo && currentMoreAlgo && (
+        {/* If an extended sorting algorithm is active, show its family/difficulty badge with quick back */}
+        {isExtendedAlgo && currentAlgoEntry && (
           <div className="ctrl-active-more-pill">
             <span className="ctrl-active-more-text">
-              Active: <strong>{currentMoreAlgo.name}</strong>
-              <span className="ctrl-active-more-diff">({currentMoreAlgo.difficulty})</span>
+              Active: <strong>{currentAlgoEntry.name}</strong>
+              <span className="ctrl-active-more-diff">
+                ({getSubcategoryLabel(currentAlgoEntry.primarySubcategory, true)} · {getDifficultyLabel(currentAlgoEntry.difficulty)})
+              </span>
             </span>
             <button
               type="button"
@@ -180,51 +184,27 @@ export default function VisualizerControls({
       {/* ── MAIN TOOLBAR ROW ── */}
       <div className="controls-toolbar">
 
-        {/* Algorithm selector with + More button */}
+        {/* Algorithm selector (strictly deduplicated & grouped by canonical family) */}
         <div className="ctrl-algo-group">
           <label htmlFor="algo-select" className="ctrl-micro-label">Algorithm</label>
-          <div className="flex items-center gap-1.5">
-            <div className="ctrl-select-wrapper">
-              <select
-                id="algo-select"
-                value={selectedAlgo}
-                onChange={(e) => onSelectAlgo(e.target.value)}
-                className="algo-dropdown"
-              >
-                <optgroup label="Divide & Conquer (12)">
-                  {DIVIDE_AND_CONQUER_ALGORITHMS.map(a => (
-                    <option key={`dc-${a.id}`} value={a.id}>{a.name} ({a.difficulty})</option>
-                  ))}
-                </optgroup>
-                <optgroup label="Additional & Exotic Sorting (9)">
-                  {OTHER_MORE_ALGORITHMS.map(a => (
-                    <option key={`other-${a.id}`} value={a.id}>{a.name} ({a.difficulty})</option>
-                  ))}
-                </optgroup>
-                <optgroup label="Standard Sorting (10)">
-                  {ALGORITHMS.map(a => (
-                    <option key={`std-${a.id}`} value={a.id}>{a.name}</option>
-                  ))}
-                </optgroup>
-                <optgroup label="Greedy & Dynamic Programming (4)">
-                  {GREEDY_DP_ALGORITHMS.map(a => (
-                    <option key={`gdp-${a.id}`} value={a.id}>{a.name}</option>
-                  ))}
-                </optgroup>
-              </select>
-              <ChevronDown className="ctrl-select-chevron" />
-            </div>
-
-            {/* "+ More" button beside algorithm selector */}
-            <button
-              type="button"
-              onClick={() => setMoreModalOpen(true)}
-              className={`btn ctrl-btn ctrl-more-btn ${isMoreAlgo ? 'btn-primary' : 'btn-secondary'}`}
-              title="Open additional sorting algorithms dialog"
+          <div className="ctrl-select-wrapper">
+            <select
+              id="algo-select"
+              value={selectedAlgo}
+              onChange={(e) => onSelectAlgo(e.target.value)}
+              className="algo-dropdown"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span className="ctrl-btn-label font-bold">+ More</span>
-            </button>
+              {sortingGroups.map((group) => (
+                <optgroup key={group.id} label={`${group.label} (${group.algorithms.length})`}>
+                  {group.algorithms.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({getDifficultyLabel(a.difficulty)})
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <ChevronDown className="ctrl-select-chevron" />
           </div>
         </div>
 
@@ -557,12 +537,16 @@ export default function VisualizerControls({
         </div>
       </div>
 
-      {/* ── ADDITIONAL SORTING ALGORITHMS MODAL (+ MORE) ── */}
-      <MoreAlgorithmsModal
+      {/* ── UNIFIED ALGORITHM PICKER MODAL ── */}
+      <AlgorithmPicker
         isOpen={moreModalOpen}
         onClose={() => setMoreModalOpen(false)}
         onSelectAlgo={onSelectAlgo}
         selectedAlgo={selectedAlgo}
+        restrictDomain="sorting"
+        initialSubcategory="all"
+        title="Sorting Algorithms Library"
+        subtitle="Explore every sorting algorithm organized by family, difficulty, and stability traits."
         onBackToStandard={() => onSelectAlgo(lastStandardAlgo || 'bubble-sort')}
       />
     </div>

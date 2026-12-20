@@ -1,5 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { ALL_SORTING_ALGORITHMS } from '../data/algorithms';
+import { getAlgorithmById, getNeighborsInSubcategory } from '../data/registry';
+import {
+  getDomainBadgeClass,
+  getDomainLabel,
+  getSubcategoryBadgeClass,
+  getSubcategoryLabel,
+  getDifficultyBadgeClass,
+  getDifficultyLabel,
+  recordRecentId,
+} from '../utils/taxonomyStyles';
 import ArrayBars from '../components/ArrayBars';
 import CodeViewer from '../components/CodeViewer';
 import Quiz from '../components/Quiz';
@@ -7,10 +16,15 @@ import { runSortingAlgorithm } from '../algorithms';
 import MergeSortVisualizer from '../components/MergeSortVisualizer';
 import QuickSortVisualizer from '../components/QuickSortVisualizer';
 import HeapSortVisualizer from '../components/HeapSortVisualizer';
-import { Play, Pause, SkipForward, SkipBack, RotateCcw, Clock, HardDrive, ShieldCheck, ShieldAlert, Check, X, ArrowLeft, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { Play, Pause, SkipForward, SkipBack, RotateCcw, Clock, HardDrive, ShieldCheck, ShieldAlert, Check, X, ArrowLeft, ArrowRight, ChevronRight, ThumbsUp, ThumbsDown } from 'lucide-react';
 
-export default function AlgorithmDetails({ algorithmId, onNavigate, onSelectAlgorithm }) {
-  const algo = ALL_SORTING_ALGORITHMS.find(a => a.id === algorithmId) || ALL_SORTING_ALGORITHMS[0];
+export default function AlgorithmDetails({ algorithmId, onNavigate, onSelectAlgorithm, onNavigateCatalog }) {
+  const algo = getAlgorithmById(algorithmId) || getAlgorithmById('bubble-sort');
+  const { prev: prevAlgo, next: nextAlgo } = getNeighborsInSubcategory(algo.id);
+
+  useEffect(() => {
+    recordRecentId(algo.id);
+  }, [algo.id]);
 
   // Internal Visualizer State for the detail page
   const [array, setArray] = useState([4, 10, 3, 5, 1]);
@@ -106,16 +120,48 @@ export default function AlgorithmDetails({ algorithmId, onNavigate, onSelectAlgo
 
   return (
     <div className="algorithm-details-container">
-      {/* Back Button */}
-      <button onClick={() => onNavigate('algorithms')} className="back-link-btn">
-        <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to Catalog
-      </button>
+      {/* Breadcrumb Navigation */}
+      <nav className="dalgo-breadcrumb" aria-label="Breadcrumb">
+        <button
+          type="button"
+          onClick={() => (onNavigateCatalog ? onNavigateCatalog({ domain: 'all', subcategory: 'all' }) : onNavigate('algorithms'))}
+        >
+          Algorithms
+        </button>
+        <ChevronRight className="w-3.5 h-3.5" />
+        <button
+          type="button"
+          onClick={() => (onNavigateCatalog ? onNavigateCatalog({ domain: algo.domain, subcategory: 'all' }) : onNavigate('algorithms'))}
+        >
+          {getDomainLabel(algo.domain)}
+        </button>
+        <ChevronRight className="w-3.5 h-3.5" />
+        <button
+          type="button"
+          onClick={() =>
+            onNavigateCatalog
+              ? onNavigateCatalog({ domain: algo.domain, subcategory: algo.primarySubcategory })
+              : onNavigate('algorithms')
+          }
+        >
+          {getSubcategoryLabel(algo.primarySubcategory)}
+        </button>
+        <ChevronRight className="w-3.5 h-3.5" />
+        <span className="dalgo-breadcrumb-current">{algo.name}</span>
+      </nav>
 
       {/* A. Algorithm Header */}
       <div className="details-header-card">
-        <div className="header-meta-row">
-          <span className={`category-badge badge-${algo.category.toLowerCase()}`}>
-            {algo.category}
+        <div className="header-meta-row" style={{ flexWrap: 'wrap', gap: 6 }}>
+          <span className={getDomainBadgeClass(algo.domain)}>
+            {getDomainLabel(algo.domain)}
+          </span>
+          <span className={getSubcategoryBadgeClass(algo.primarySubcategory)}>
+            {getSubcategoryLabel(algo.primarySubcategory)}
+          </span>
+          <span className={getDifficultyBadgeClass(algo.difficulty)}>
+            <span className="tax-badge-dot" />
+            {getDifficultyLabel(algo.difficulty)}
           </span>
           {algo.stable ? (
             <span className="meta-tag tag-stable"><ShieldCheck className="w-3.5 h-3.5 inline mr-1" /> Stable</span>
@@ -299,6 +345,39 @@ export default function AlgorithmDetails({ algorithmId, onNavigate, onSelectAlgo
         <h2 className="section-heading">Test Your Understanding</h2>
         <Quiz filterAlgorithmId={algo.id} />
       </section>
+
+      {/* Prev / Next within same family */}
+      {(prevAlgo || nextAlgo) && (
+        <div className="sibling-nav-bar">
+          {prevAlgo ? (
+            <button
+              type="button"
+              className="sibling-nav-btn"
+              onClick={() => {
+                onSelectAlgorithm(prevAlgo.id);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Previous: {prevAlgo.name}</span>
+            </button>
+          ) : <div />}
+
+          {nextAlgo ? (
+            <button
+              type="button"
+              className="sibling-nav-btn"
+              onClick={() => {
+                onSelectAlgorithm(nextAlgo.id);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              <span>Next: {nextAlgo.name}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          ) : <div />}
+        </div>
+      )}
     </div>
   );
 }
