@@ -90,6 +90,8 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
     steps.push({
       type: 'completed',
       phase: 'COMPLETED',
+      indices: [],
+      order,
       array: [...mainArr],
       sortedIndices: [0],
       activeRange: [0, 0],
@@ -98,7 +100,7 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
       pointerI: 0,
       pointerJ: 0,
       comparedValues: null,
-      codeLine: 5,
+      codeLine: 9, // "DONE ✓"
       description: 'Single element array is trivially sorted! Quick Sort Completed.',
       treeStructure: getTreeSnapshot(),
       comparisonsCount: 0,
@@ -199,6 +201,8 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
       steps.push({
         type: 'swap_pivot_to_end',
         phase: 'PIVOT SELECTION',
+        indices: [rawPivotIdx, high],
+        order,
         array: [...mainArr],
         sortedIndices: [...sortedIndices],
         activeRange: [low, high],
@@ -221,6 +225,8 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
     steps.push({
       type: 'select_pivot',
       phase: 'PIVOT SELECTION',
+      indices: [pivotIdx],
+      order,
       array: [...mainArr],
       sortedIndices: [...sortedIndices],
       activeRange: [low, high],
@@ -241,6 +247,8 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
     steps.push({
       type: 'pointer_init',
       phase: 'PARTITION POINTERS',
+      indices: [],
+      order,
       array: [...mainArr],
       sortedIndices: [...sortedIndices],
       activeRange: [low, high],
@@ -249,21 +257,27 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
       pointerI: i,
       pointerJ: low,
       codeLine: 4, // "i = low - 1; partition loop starts"
-      description: `Initialized partition pointers: i = ${i} (boundary of elements < pivot) and j = ${low} (current scanner)`,
+      description: `Initialized partition pointers: i = ${i} (boundary of elements ${order === 'desc' ? '>' : '<'} pivot) and j = ${low} (current scanner)`,
       treeStructure: getTreeSnapshot(),
       comparisonsCount,
       swapsCount,
       partitionsCount
     });
 
+    const passOp = order === 'desc' ? '>' : '<';
+    const failOp = order === 'desc' ? '<=' : '>=';
+
     for (let j = low; j < high; j++) {
       comparisonsCount++;
       const currentVal = mainArr[j];
+      const goesLeft = order === 'desc' ? currentVal > pivotVal : currentVal < pivotVal;
 
       // Step: Compare
       steps.push({
         type: 'compare',
         phase: 'COMPARE ELEMENT WITH PIVOT',
+        indices: [j, high],
+        order,
         array: [...mainArr],
         sortedIndices: [...sortedIndices],
         activeRange: [low, high],
@@ -271,16 +285,16 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
         pivotVal: pivotVal,
         pointerI: i,
         pointerJ: j,
-        comparedValues: { currentVal, pivotVal, isLess: order === 'desc' ? currentVal > pivotVal : currentVal < pivotVal },
-        codeLine: 5, // "if A[j] <= pivot"
-        description: `Comparing Current element A[j=${j}] (${currentVal}) with Pivot (${pivotVal}): ${currentVal} ${(order === 'desc' ? currentVal > pivotVal : currentVal < pivotVal) ? (order === 'desc' ? '>' : '<') : (order === 'desc' ? '<=' : '>=')} ${pivotVal}`,
+        comparedValues: { currentVal, pivotVal, isLess: goesLeft },
+        codeLine: 5, // "if A[j] < pivot" (or ">" in desc)
+        description: `Comparing Current element A[j=${j}] (${currentVal}) with Pivot (${pivotVal}): ${currentVal} ${goesLeft ? passOp : failOp} ${pivotVal}`,
         treeStructure: getTreeSnapshot(),
         comparisonsCount,
         swapsCount,
         partitionsCount
       });
 
-      if (order === 'desc' ? currentVal > pivotVal : currentVal < pivotVal) {
+      if (goesLeft) {
         i++;
         if (i !== j) {
           swapsCount++;
@@ -294,6 +308,8 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
           steps.push({
             type: 'swap',
             phase: 'SWAP ELEMENTS',
+            indices: [i, j],
+            order,
             array: [...mainArr],
             sortedIndices: [...sortedIndices],
             activeRange: [low, high],
@@ -305,7 +321,7 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
             swappedValues: [preSwapI, preSwapJ],
             comparedValues: { currentVal, pivotVal, isLess: true },
             codeLine: 6, // "i++; swap(A[i], A[j])"
-            description: `${currentVal} < ${pivotVal} → Move i to ${i}. Swapped A[i]=${preSwapI} ↔ A[j]=${preSwapJ}.`,
+            description: `${currentVal} ${passOp} ${pivotVal} → Move i to ${i}. Swapped A[i]=${preSwapI} ↔ A[j]=${preSwapJ}.`,
             treeStructure: getTreeSnapshot(),
             comparisonsCount,
             swapsCount,
@@ -315,6 +331,8 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
           steps.push({
             type: 'no_swap_same_index',
             phase: 'SWAP ELEMENTS',
+            indices: [j],
+            order,
             array: [...mainArr],
             sortedIndices: [...sortedIndices],
             activeRange: [low, high],
@@ -324,7 +342,7 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
             pointerJ: j,
             comparedValues: { currentVal, pivotVal, isLess: true },
             codeLine: 6, // "i++; already in place"
-            description: `${currentVal} < ${pivotVal} → Move i forward to ${i}. Element already in correct left partition.`,
+            description: `${currentVal} ${passOp} ${pivotVal} → Move i forward to ${i}. Element already in correct left partition.`,
             treeStructure: getTreeSnapshot(),
             comparisonsCount,
             swapsCount,
@@ -335,6 +353,8 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
         steps.push({
           type: 'no_swap',
           phase: 'COMPARE ELEMENT WITH PIVOT',
+          indices: [j],
+          order,
           array: [...mainArr],
           sortedIndices: [...sortedIndices],
           activeRange: [low, high],
@@ -343,8 +363,8 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
           pointerI: i,
           pointerJ: j,
           comparedValues: { currentVal, pivotVal, isLess: false },
-          codeLine: 5, // "if A[j] <= pivot" (condition false → no swap)
-          description: `${currentVal} >= pivot (${pivotVal}) → No swap. Move scanner j to next element.`,
+          codeLine: 5, // condition false → no swap
+          description: `${currentVal} ${failOp} pivot (${pivotVal}) → No swap. Move scanner j to next element.`,
           treeStructure: getTreeSnapshot(),
           comparisonsCount,
           swapsCount,
@@ -354,11 +374,14 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
     }
 
     // Place pivot in final position (i + 1)
-    swapsCount++;
     const finalPivotIdx = i + 1;
-    const temp = mainArr[finalPivotIdx];
-    mainArr[finalPivotIdx] = mainArr[high];
-    mainArr[high] = temp;
+    const pivotMoved = finalPivotIdx !== high;
+    if (pivotMoved) {
+      swapsCount++;
+      const temp = mainArr[finalPivotIdx];
+      mainArr[finalPivotIdx] = mainArr[high];
+      mainArr[high] = temp;
+    }
 
     const leftPartition = mainArr.slice(low, finalPivotIdx);
     const rightPartition = mainArr.slice(finalPivotIdx + 1, high + 1);
@@ -366,6 +389,8 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
     steps.push({
       type: 'swap_pivot',
       phase: 'PIVOT FINAL POSITION',
+      indices: pivotMoved ? [high, finalPivotIdx] : [finalPivotIdx],
+      order,
       array: [...mainArr],
       sortedIndices: [...sortedIndices],
       activeRange: [low, high],
@@ -373,27 +398,36 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
       pivotVal: pivotVal,
       pointerI: finalPivotIdx,
       pointerJ: high,
-      swappedIndices: [high, finalPivotIdx],
+      swappedIndices: pivotMoved ? [high, finalPivotIdx] : [],
       codeLine: 7, // "swap(A[i+1], pivot)  ← place pivot"
-      description: `Placing Pivot ${pivotVal} into its final sorted index ${finalPivotIdx}. Swapped index ${high} with index ${finalPivotIdx}.`,
+      description: pivotMoved
+        ? `Placing Pivot ${pivotVal} into its final sorted index ${finalPivotIdx}. Swapped index ${high} with index ${finalPivotIdx}.`
+        : `Pivot ${pivotVal} is already in its final sorted index ${finalPivotIdx} (no swap needed).`,
       treeStructure: getTreeSnapshot(),
       comparisonsCount,
       swapsCount,
       partitionsCount
     });
 
+    const leftLabel = order === 'desc' ? 'Greater' : 'Less';
+    const rightLabel = order === 'desc' ? 'Less' : 'Greater';
+
     steps.push({
       type: 'partition_complete',
       phase: 'PARTITION COMPLETE',
+      indices: [finalPivotIdx],
+      order,
       array: [...mainArr],
       sortedIndices: [...sortedIndices, finalPivotIdx],
       activeRange: [low, high],
       pivotIdx: finalPivotIdx,
       pivotVal: pivotVal,
+      pointerI: finalPivotIdx,
+      pointerJ: high,
       leftPartition: [...leftPartition],
       rightPartition: [...rightPartition],
       codeLine: 8, // "Recurse on left & right partitions"
-      description: `Partition Complete for range [${low}..${high}]: Left (Less) = [${leftPartition.join(', ')}], Pivot = ${pivotVal}, Right (Greater) = [${rightPartition.join(', ')}]`,
+      description: `Partition Complete for range [${low}..${high}]: Left (${leftLabel}) = [${leftPartition.join(', ')}], Pivot = ${pivotVal}, Right (${rightLabel}) = [${rightPartition.join(', ')}]`,
       treeStructure: getTreeSnapshot(),
       comparisonsCount,
       swapsCount,
@@ -414,6 +448,8 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
   steps.push({
     type: 'completed',
     phase: 'COMPLETED',
+    indices: [],
+    order,
     array: [...mainArr],
     sortedIndices: Array.from({ length: n }, (_, k) => k),
     activeRange: [0, n - 1],
@@ -421,7 +457,7 @@ export function generateQuickSortSteps(initialArray, pivotStrategyOrOptions = 'l
     pivotVal: null,
     pointerI: n - 1,
     pointerJ: n - 1,
-    codeLine: 6,
+    codeLine: 9, // "DONE ✓"
     description: `QUICK SORT COMPLETED ✓ Original Array sorted into [${mainArr.join(', ')}] across ${partitionsCount} total partitions!`,
     treeStructure: getTreeSnapshot(),
     comparisonsCount,

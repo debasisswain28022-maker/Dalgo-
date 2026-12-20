@@ -60,8 +60,10 @@ export default function QuickSortVisualizer({
     treeStructure = [],
     comparisonsCount = 0,
     swapsCount = 0,
-    partitionsCount = 0
+    partitionsCount = 0,
+    order = 'asc'
   } = currentStep;
+  const isDesc = order === 'desc';
 
   const [low, high] = activeRange || [0, array.length - 1];
 
@@ -172,7 +174,9 @@ export default function QuickSortVisualizer({
               <div className="three-partitions-grid">
                 <div className="partition-box box-less">
                   <div className="partition-header">
-                    <span className="part-tag">LESS THAN PIVOT (&lt; {pivotVal})</span>
+                    <span className="part-tag">
+                      {isDesc ? `GREATER THAN PIVOT (> ${pivotVal})` : `LESS THAN PIVOT (< ${pivotVal})`}
+                    </span>
                   </div>
                   <div className="partition-items">
                     {leftPartition ? (
@@ -204,7 +208,9 @@ export default function QuickSortVisualizer({
 
                 <div className="partition-box box-greater">
                   <div className="partition-header">
-                    <span className="part-tag">GREATER THAN PIVOT (&gt;= {pivotVal})</span>
+                    <span className="part-tag">
+                      {isDesc ? `LESS THAN PIVOT (<= ${pivotVal})` : `GREATER THAN PIVOT (>= ${pivotVal})`}
+                    </span>
                   </div>
                   <div className="partition-items">
                     {rightPartition ? (
@@ -274,7 +280,7 @@ export default function QuickSortVisualizer({
                 <span className="line-num">4</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;i = low - 1 &nbsp;← boundary ptr
               </div>
               <div className={`code-line ${codeLine === 5 ? 'active-line' : ''}`}>
-                <span className="line-num">5</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if A[j] &lt;= pivot:
+                <span className="line-num">5</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if A[j] {isDesc ? '>' : '<'} pivot:
               </div>
               <div className={`code-line ${codeLine === 6 ? 'active-line' : ''}`}>
                 <span className="line-num">6</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;i++; swap(A[i], A[j])
